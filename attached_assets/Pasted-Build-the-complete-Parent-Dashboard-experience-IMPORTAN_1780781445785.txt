@@ -1,0 +1,195 @@
+Build the complete Parent Dashboard experience.
+
+IMPORTANT:
+
+Parents are not managing the learning process directly.
+
+Their main goal is to monitor, understand, and stay informed about their child's Quran journey.
+
+The experience should be extremely simple, trustworthy, and easy to understand.
+
+Use realistic Quran academy mock data.
+
+====================================================
+PARENT DASHBOARD HOME
+====================================================
+
+Create a premium dashboard overview.
+
+Include:
+
+1. Welcome Section
+
+Display:
+- Parent name
+- Number of linked children
+
+2. Children Overview
+
+Display summary cards for each child:
+
+- Name
+- Current Quran level
+- Current Juz
+- Attendance %
+- Progress %
+
+3. Upcoming Sessions
+
+Display:
+
+- Child name
+- Teacher
+- Date
+- Time
+
+4. Recent Notifications
+
+Examples:
+
+- Homework assigned
+- Session completed
+- Evaluation available
+- Attendance alert
+
+====================================================
+CHILD PROGRESS MODULE
+====================================================
+
+Create a detailed progress page.
+
+Each child profile should include:
+
+- Profile summary
+- Current teacher
+- Current package
+- Quran progress
+- Juz progress
+- Surah progress
+
+Visual indicators:
+
+- Progress bars
+- Completion charts
+- Learning milestones
+
+====================================================
+ATTENDANCE MODULE
+====================================================
+
+Display:
+
+- Attendance history
+- Present sessions
+- Missed sessions
+- Attendance rate
+
+Provide:
+
+- Weekly view
+- Monthly view
+
+Visual charts encouraged.
+
+====================================================
+HOMEWORK MODULE
+====================================================
+
+Display:
+
+- Current homework
+- Completed homework
+- Pending homework
+
+Each homework item should include:
+
+- Assignment date
+- Due date
+- Teacher notes
+
+====================================================
+TEACHER FEEDBACK MODULE
+====================================================
+
+Create a feedback center.
+
+Display:
+
+- Teacher evaluations
+- Tajweed feedback
+- Memorization feedback
+- Strengths
+- Areas for improvement
+- Recommendations
+
+Make information easy for parents to understand.
+
+====================================================
+REPORTS MODULE
+====================================================
+
+Create a professional reporting experience.
+
+Display:
+
+- Weekly reports
+- Monthly reports
+- Attendance statistics
+- Memorization progress
+- Homework completion
+- Teacher comments
+
+Include downloadable report placeholders.
+
+====================================================
+NOTIFICATIONS MODULE
+====================================================
+
+Display:
+
+- New homework
+- Session reminders
+- Teacher messages
+- Evaluation updates
+- Subscription reminders
+
+Prepare the UI for future real-time notifications.
+
+====================================================
+COMMUNICATION MODULE
+====================================================
+
+Create a parent communication area.
+
+Display:
+
+- Messages from teacher
+- Messages from academy
+- Conversation history
+
+Prepare UI for future messaging integration.
+
+====================================================
+DESIGN REQUIREMENTS
+====================================================
+
+Requirements:
+
+- Arabic-first RTL
+- Fully responsive
+- Parent-friendly
+- Very easy to understand
+- Premium Islamic aesthetic
+- Consistent with all other dashboards
+
+====================================================
+IMPORTANT
+====================================================
+
+Use structured mock data.
+
+Do not implement backend integration yet.
+
+Build reusable components because these modules will later connect to real APIs.
+
+Focus on trust, clarity, simplicity, and visibility into the child's progress.

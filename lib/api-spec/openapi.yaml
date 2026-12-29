@@ -1,0 +1,4149 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.3.0
+  description: عاكفين Academy API
+servers:
+  - url: /api
+    description: Base API path
+security:
+  - cookieAuth: []
+tags:
+  - name: health
+    description: Health operations
+  - name: public
+    description: Public unauthenticated website operations
+  - name: auth
+    description: Authentication
+  - name: students
+    description: Student operations
+  - name: teachers
+    description: Teacher operations
+  - name: parents
+    description: Parent operations
+  - name: sessions
+    description: Session management
+  - name: homework
+    description: Homework management
+  - name: evaluations
+    description: Session evaluations
+  - name: memorization
+    description: Hifz tracking
+  - name: notifications
+    description: Notifications
+  - name: messages
+    description: Messaging
+  - name: admin
+    description: Admin operations
+
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      security: []
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+
+  /readyz:
+    get:
+      operationId: readinessCheck
+      tags: [health]
+      summary: Readiness check including PostgreSQL connectivity
+      security: []
+      responses:
+        "200":
+          description: Ready
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                  db:
+                    type: string
+                  uptimeSeconds:
+                    type: integer
+                required: [status, db]
+        "503":
+          description: Not ready
+
+  /auth/register:
+    post:
+      operationId: register
+      tags: [auth]
+      summary: Register a new student or parent account
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterRequest"
+      responses:
+        "201":
+          description: Account created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "409":
+          $ref: "#/components/responses/Conflict"
+
+  /auth/me:
+    get:
+      operationId: getMe
+      tags: [auth]
+      summary: Get current user
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    patch:
+      operationId: updateMe
+      tags: [auth]
+      summary: Update current user profile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateMeRequest"
+      responses:
+        "200":
+          description: Updated user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /auth/login:
+    post:
+      operationId: login
+      tags: [auth]
+      summary: Login
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+      responses:
+        "200":
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /auth/logout:
+    post:
+      operationId: logout
+      tags: [auth]
+      summary: Logout
+      responses:
+        "200":
+          description: Logged out
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkResponse"
+
+  /auth/forgot-password:
+    post:
+      operationId: forgotPassword
+      tags: [auth]
+      summary: Request password reset
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ForgotPasswordRequest"
+      responses:
+        "200":
+          description: Request accepted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
+                  message:
+                    type: string
+                required: [ok, message]
+
+  /auth/reset-password:
+    post:
+      operationId: resetPassword
+      tags: [auth]
+      summary: Reset password with token
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ResetPasswordRequest"
+      responses:
+        "200":
+          description: Password reset
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+
+  /auth/change-password:
+    post:
+      operationId: changePassword
+      tags: [auth]
+      summary: Change current user password
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChangePasswordRequest"
+      responses:
+        "200":
+          description: Password changed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /students:
+    get:
+      operationId: listStudents
+      tags: [students]
+      summary: List students (admin sees all, teacher sees assigned)
+      responses:
+        "200":
+          description: List of students
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  students:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/StudentSummary"
+                required: [students]
+
+  /students/me/profile:
+    get:
+      operationId: getMyStudentProfile
+      tags: [students]
+      summary: Get own student profile
+      responses:
+        "200":
+          description: Student profile
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  student:
+                    $ref: "#/components/schemas/StudentDetail"
+                required: [student]
+    patch:
+      operationId: updateMyStudentProfile
+      tags: [students]
+      summary: Update own student profile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StudentProfileUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkResponse"
+
+  /students/me/sessions:
+    get:
+      operationId: getMyStudentSessions
+      tags: [students]
+      summary: Get own sessions
+      responses:
+        "200":
+          description: Sessions list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  sessions:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Session"
+                required: [sessions]
+
+  /students/me/homework:
+    get:
+      operationId: getMyStudentHomework
+      tags: [students]
+      summary: Get own homework
+      responses:
+        "200":
+          description: Homework list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  homework:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Homework"
+                required: [homework]
+
+  /students/me/evaluations:
+    get:
+      operationId: getMyStudentEvaluations
+      tags: [students]
+      summary: Get own evaluations
+      responses:
+        "200":
+          description: Evaluations list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  evaluations:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Evaluation"
+                required: [evaluations]
+
+  /students/me/memorization:
+    get:
+      operationId: getMyStudentMemorization
+      tags: [students]
+      summary: Get own memorization progress
+      responses:
+        "200":
+          description: Memorization progress
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  progress:
+                    anyOf:
+                      - $ref: "#/components/schemas/MemorizationProgress"
+                      - type: "null"
+                  juz:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/JuzProgress"
+                  surahs:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/SurahProgress"
+                required: [juz]
+
+  /students/{id}:
+    get:
+      operationId: getStudent
+      tags: [students]
+      summary: Get student by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Student detail
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  student:
+                    $ref: "#/components/schemas/StudentDetail"
+                required: [student]
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /teachers:
+    get:
+      operationId: listTeachers
+      tags: [teachers]
+      summary: List all teachers (contact PII restricted to admin)
+      responses:
+        "200":
+          description: List of teachers
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  teachers:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/TeacherSummary"
+                required: [teachers]
+
+  /teachers/me/profile:
+    get:
+      operationId: getMyTeacherProfile
+      tags: [teachers]
+      summary: Get own teacher profile
+      responses:
+        "200":
+          description: Teacher profile
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  teacher:
+                    $ref: "#/components/schemas/TeacherDetail"
+                required: [teacher]
+
+  /teachers/me/students:
+    get:
+      operationId: getMyTeacherStudents
+      tags: [teachers]
+      summary: Get my students
+      responses:
+        "200":
+          description: Students list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  students:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/StudentSummary"
+                required: [students]
+
+  /teachers/me/sessions:
+    get:
+      operationId: getMyTeacherSessions
+      tags: [teachers]
+      summary: Get my sessions
+      responses:
+        "200":
+          description: Sessions list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  sessions:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Session"
+                required: [sessions]
+    post:
+      operationId: createMyTeacherSession
+      tags: [teachers]
+      summary: Create a session for an assigned student
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateSessionRequest"
+      responses:
+        "201":
+          description: Session created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  session:
+                    $ref: "#/components/schemas/Session"
+                required: [session]
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /teachers/me/homework:
+    get:
+      operationId: getMyTeacherHomework
+      tags: [teachers]
+      summary: Get my assigned homework
+      responses:
+        "200":
+          description: Homework list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  homework:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Homework"
+                required: [homework]
+
+  /teachers/{id}/students:
+    get:
+      operationId: getTeacherStudents
+      tags: [teachers]
+      summary: Get students assigned to a teacher (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Students list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  students:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/StudentSummary"
+                required: [students]
+
+  /parents/me/children:
+    get:
+      operationId: getMyChildren
+      tags: [parents]
+      summary: Get my children
+      responses:
+        "200":
+          description: Children list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  children:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/StudentSummary"
+                required: [children]
+
+  /parents/me/children/{childId}/sessions:
+    get:
+      operationId: getChildSessions
+      tags: [parents]
+      summary: Get child sessions
+      parameters:
+        - name: childId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Sessions list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  sessions:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Session"
+                required: [sessions]
+
+  /parents/me/children/{childId}/homework:
+    get:
+      operationId: getChildHomework
+      tags: [parents]
+      summary: Get child homework
+      parameters:
+        - name: childId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Homework list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  homework:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Homework"
+                required: [homework]
+
+  /parents/me/children/{childId}/evaluations:
+    get:
+      operationId: getChildEvaluations
+      tags: [parents]
+      summary: Get child evaluations
+      parameters:
+        - name: childId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Evaluations list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  evaluations:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Evaluation"
+                required: [evaluations]
+
+  /sessions:
+    get:
+      operationId: listSessions
+      tags: [sessions]
+      summary: List all sessions (admin)
+      responses:
+        "200":
+          description: Sessions list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  sessions:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Session"
+                required: [sessions]
+    post:
+      operationId: createSession
+      tags: [sessions]
+      summary: Create a session
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateSessionRequest"
+      responses:
+        "201":
+          description: Session created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  session:
+                    $ref: "#/components/schemas/Session"
+                required: [session]
+
+  /sessions/{id}:
+    get:
+      operationId: getSession
+      tags: [sessions]
+      summary: Get session by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Session detail
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  session:
+                    $ref: "#/components/schemas/Session"
+                required: [session]
+    patch:
+      operationId: updateSession
+      tags: [sessions]
+      summary: Update a session
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateSessionRequest"
+      responses:
+        "200":
+          description: Updated session
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  session:
+                    $ref: "#/components/schemas/Session"
+                required: [session]
+
+  /sessions/{id}/room:
+    get:
+      operationId: getSessionRoom
+      tags: [sessions]
+      summary: Get live classroom details for a session
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Live classroom details
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  room:
+                    $ref: "#/components/schemas/SessionRoom"
+                required: [room]
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /teachers/me/availability:
+    get:
+      operationId: getMyTeacherAvailability
+      tags: [teachers]
+      summary: Get own weekly availability slots
+      responses:
+        "200":
+          description: Availability slots
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  slots:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/AvailabilitySlot"
+                required: [slots]
+    put:
+      operationId: updateMyTeacherAvailability
+      tags: [teachers]
+      summary: Replace own weekly availability slots
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateAvailabilityRequest"
+      responses:
+        "200":
+          description: Updated availability slots
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  slots:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/AvailabilitySlot"
+                required: [slots]
+        "400":
+          $ref: "#/components/responses/BadRequest"
+
+  /teachers/{teacherId}/availability:
+    get:
+      operationId: getTeacherAvailability
+      tags: [teachers]
+      summary: Get active availability slots for a teacher
+      parameters:
+        - name: teacherId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: date
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Teacher availability and booked slots
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  slots:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/AvailabilitySlot"
+                  bookedSlots:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/BookedSlot"
+                required: [slots, bookedSlots]
+
+  /sessions/{id}/attendance:
+    get:
+      operationId: getSessionAttendance
+      tags: [sessions]
+      summary: Get attendance record for a session
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Attendance record
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  attendance:
+                    anyOf:
+                      - $ref: "#/components/schemas/Attendance"
+                      - type: "null"
+                required: [attendance]
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    post:
+      operationId: recordSessionAttendance
+      tags: [sessions]
+      summary: Record or update attendance for a session
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RecordAttendanceRequest"
+      responses:
+        "201":
+          description: Attendance recorded
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  attendance:
+                    $ref: "#/components/schemas/Attendance"
+                required: [attendance]
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /homework:
+    post:
+      operationId: createHomework
+      tags: [homework]
+      summary: Create homework assignment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateHomeworkRequest"
+      responses:
+        "201":
+          description: Homework created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  homework:
+                    $ref: "#/components/schemas/Homework"
+                required: [homework]
+
+  /homework/{id}:
+    get:
+      operationId: getHomework
+      tags: [homework]
+      summary: Get homework by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Homework detail
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  homework:
+                    $ref: "#/components/schemas/Homework"
+                required: [homework]
+    patch:
+      operationId: updateHomework
+      tags: [homework]
+      summary: Update homework
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateHomeworkRequest"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  homework:
+                    $ref: "#/components/schemas/Homework"
+                required: [homework]
+
+  /homework/{id}/submit:
+    post:
+      operationId: submitHomework
+      tags: [homework]
+      summary: Submit homework (student)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SubmitHomeworkRequest"
+      responses:
+        "201":
+          description: Submission created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  submission:
+                    $ref: "#/components/schemas/HomeworkSubmission"
+                required: [submission]
+
+  /homework/{id}/submissions:
+    get:
+      operationId: getHomeworkSubmissions
+      tags: [homework]
+      summary: List submissions for a homework assignment
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Submissions list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  submissions:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/HomeworkSubmission"
+                required: [submissions]
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /evaluations:
+    get:
+      operationId: listEvaluations
+      tags: [evaluations]
+      summary: List all evaluations (admin)
+      responses:
+        "200":
+          description: Evaluations list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  evaluations:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Evaluation"
+                required: [evaluations]
+    post:
+      operationId: createEvaluation
+      tags: [evaluations]
+      summary: Create session evaluation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateEvaluationRequest"
+      responses:
+        "201":
+          description: Evaluation created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  evaluation:
+                    $ref: "#/components/schemas/Evaluation"
+                required: [evaluation]
+
+  /evaluations/student/{studentId}:
+    get:
+      operationId: getStudentEvaluations
+      tags: [evaluations]
+      summary: Get evaluations for a student
+      parameters:
+        - name: studentId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Evaluations list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  evaluations:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Evaluation"
+                required: [evaluations]
+
+  /memorization:
+    get:
+      operationId: getMemorization
+      tags: [memorization]
+      summary: Get memorization progress
+      parameters:
+        - name: studentId
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Memorization data
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  progress:
+                    anyOf:
+                      - $ref: "#/components/schemas/MemorizationProgress"
+                      - type: "null"
+                  juz:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/JuzProgress"
+                  surahs:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/SurahProgress"
+                required: [juz]
+
+  /memorization/juz:
+    put:
+      operationId: updateJuzProgress
+      tags: [memorization]
+      summary: Update juz memorization status
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/JuzUpdateRequest"
+      responses:
+        "200":
+          description: Updated juz
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  juz:
+                    $ref: "#/components/schemas/JuzProgress"
+                required: [juz]
+
+  /memorization/surah:
+    put:
+      operationId: updateSurahProgress
+      tags: [memorization]
+      summary: Update surah memorization status
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SurahUpdateRequest"
+      responses:
+        "200":
+          description: Updated surah
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  surah:
+                    $ref: "#/components/schemas/SurahProgress"
+                required: [surah]
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /memorization/progress:
+    patch:
+      operationId: updateMemorizationProgress
+      tags: [memorization]
+      summary: Update current juz and surah progress
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MemorizationProgressUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkResponse"
+
+  /notifications:
+    get:
+      operationId: getNotifications
+      tags: [notifications]
+      summary: Get my notifications
+      responses:
+        "200":
+          description: Notifications list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  notifications:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Notification"
+                required: [notifications]
+    post:
+      operationId: createNotification
+      tags: [notifications]
+      summary: Send a notification (admin/teacher)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateNotificationRequest"
+      responses:
+        "201":
+          description: Notification created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  notification:
+                    $ref: "#/components/schemas/Notification"
+                required: [notification]
+
+  /notifications/{id}/read:
+    patch:
+      operationId: markNotificationRead
+      tags: [notifications]
+      summary: Mark notification as read
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Marked read
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkResponse"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /notifications/{id}:
+    delete:
+      operationId: deleteNotification
+      tags: [notifications]
+      summary: Delete a notification
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkResponse"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /notifications/read-all:
+    post:
+      operationId: markAllNotificationsRead
+      tags: [notifications]
+      summary: Mark all notifications as read
+      responses:
+        "200":
+          description: All marked read
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkResponse"
+
+  /messages:
+    get:
+      operationId: getMessages
+      tags: [messages]
+      summary: Get my messages
+      responses:
+        "200":
+          description: Messages list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  messages:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Message"
+                required: [messages]
+    post:
+      operationId: sendMessage
+      tags: [messages]
+      summary: Send a message
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SendMessageRequest"
+      responses:
+        "201":
+          description: Message sent
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    $ref: "#/components/schemas/Message"
+                required: [message]
+
+  /messages/contacts:
+    get:
+      operationId: getMessageContacts
+      tags: [messages]
+      summary: Get allowed contacts for messaging
+      responses:
+        "200":
+          description: Contacts list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  contacts:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/MessageContact"
+                required: [contacts]
+
+  /messages/thread/{otherUserId}:
+    get:
+      operationId: getMessageThread
+      tags: [messages]
+      summary: Get message thread with another user
+      parameters:
+        - name: otherUserId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Thread messages
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  messages:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Message"
+                required: [messages]
+
+  /messages/thread/{otherUserId}/read:
+    post:
+      operationId: markThreadRead
+      tags: [messages]
+      summary: Mark all received messages in a thread as read
+      parameters:
+        - name: otherUserId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Thread marked read
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkResponse"
+
+  /messages/{id}/read:
+    patch:
+      operationId: markMessageRead
+      tags: [messages]
+      summary: Mark a received message as read
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Marked read
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkResponse"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /admin/stats:
+    get:
+      operationId: getAdminStats
+      tags: [admin]
+      summary: Get platform stats
+      responses:
+        "200":
+          description: Stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminStats"
+
+  /admin/users:
+    get:
+      operationId: listAdminUsers
+      tags: [admin]
+      summary: List users with optional role filter
+      parameters:
+        - name: role
+          in: query
+          schema:
+            type: string
+            enum: [admin, teacher, student, parent]
+      responses:
+        "200":
+          description: Users list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  users:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/UserSummary"
+                required: [users]
+    post:
+      operationId: createAdminUser
+      tags: [admin]
+      summary: Create a user with role profile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateAdminUserRequest"
+      responses:
+        "201":
+          description: User created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "409":
+          $ref: "#/components/responses/Conflict"
+
+  /admin/users/{id}:
+    patch:
+      operationId: updateAdminUser
+      tags: [admin]
+      summary: Update a user
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                role:
+                  type: string
+                  enum: [admin, teacher, student, parent]
+                phone:
+                  type: string
+                isActive:
+                  type: boolean
+      responses:
+        "200":
+          description: Updated user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /admin/students/{id}/teacher:
+    patch:
+      operationId: assignStudentTeacher
+      tags: [admin]
+      summary: Assign a teacher to a student
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                teacherId:
+                  type: integer
+              required: [teacherId]
+      responses:
+        "200":
+          description: Teacher assigned
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
+                  studentId:
+                    type: integer
+                  teacherId:
+                    type: integer
+                required: [ok, studentId, teacherId]
+
+  /admin/sessions:
+    post:
+      operationId: createAdminSession
+      tags: [admin]
+      summary: Create a session as admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateSessionRequest"
+      responses:
+        "201":
+          description: Session created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  session:
+                    $ref: "#/components/schemas/Session"
+                required: [session]
+
+  /admin/packages:
+    get:
+      operationId: listPackages
+      tags: [admin]
+      summary: List packages
+      responses:
+        "200":
+          description: Packages list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  packages:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Package"
+                required: [packages]
+    post:
+      operationId: createPackage
+      tags: [admin]
+      summary: Create a package
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreatePackageRequest"
+      responses:
+        "201":
+          description: Package created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  package:
+                    $ref: "#/components/schemas/Package"
+                required: [package]
+
+  /admin/packages/{id}:
+    patch:
+      operationId: updatePackage
+      tags: [admin]
+      summary: Update a package
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdatePackageRequest"
+      responses:
+        "200":
+          description: Package updated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  package:
+                    $ref: "#/components/schemas/Package"
+                required: [package]
+        "404":
+          $ref: "#/components/responses/NotFound"
+    delete:
+      operationId: deletePackage
+      tags: [admin]
+      summary: Delete or deactivate a package
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Package removed or deactivated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
+                  deactivated:
+                    type: boolean
+                required: [ok]
+
+  /admin/parents/links:
+    get:
+      operationId: listParentLinks
+      tags: [admin]
+      summary: List student-parent links
+      responses:
+        "200":
+          description: Links list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  links:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/ParentLink"
+                required: [links]
+
+  /admin/parents/link:
+    post:
+      operationId: linkParent
+      tags: [admin]
+      summary: Link a parent to a student
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                studentId:
+                  type: integer
+                parentId:
+                  type: integer
+              required: [studentId, parentId]
+      responses:
+        "201":
+          description: Linked
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkResponse"
+    delete:
+      operationId: unlinkParent
+      tags: [admin]
+      summary: Unlink a parent from a student
+      parameters:
+        - name: studentId
+          in: query
+          required: true
+          schema:
+            type: integer
+        - name: parentId
+          in: query
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Unlinked
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkResponse"
+
+  /admin/notifications/broadcast:
+    post:
+      operationId: broadcastNotification
+      tags: [admin]
+      summary: Send bulk notification to a role group
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BroadcastNotificationRequest"
+      responses:
+        "201":
+          description: Notifications broadcast
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
+                  count:
+                    type: integer
+                  emailSent:
+                    type: integer
+                  whatsappSent:
+                    type: integer
+                required: [ok, count]
+
+  /admin/delivery-logs:
+    get:
+      operationId: listDeliveryLogs
+      tags: [admin]
+      summary: List email and WhatsApp delivery logs (admin)
+      parameters:
+        - name: channel
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [email, whatsapp]
+      responses:
+        "200":
+          description: Delivery logs and provider status
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  logs:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/DeliveryLog"
+                  providers:
+                    $ref: "#/components/schemas/DeliveryProviderStatus"
+                required: [logs, providers]
+
+  /admin/delivery-logs/test:
+    post:
+      operationId: sendTestDelivery
+      tags: [admin]
+      summary: Send a test email or WhatsApp message (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SendTestDeliveryRequest"
+      responses:
+        "201":
+          description: Delivery log created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  log:
+                    $ref: "#/components/schemas/DeliveryLog"
+                required: [log]
+
+  /billing/my:
+    get:
+      operationId: getMyBilling
+      tags: [admin]
+      summary: Get subscriptions, payments, and gateway config for student or parent
+      responses:
+        "200":
+          description: Billing data
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  subscriptions:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/SubscriptionDetail"
+                  payments:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Payment"
+                  gateways:
+                    $ref: "#/components/schemas/PaymentGatewayConfig"
+                required: [subscriptions, payments, gateways]
+
+  /billing/checkout:
+    post:
+      operationId: createCheckout
+      tags: [admin]
+      summary: Initiate package subscription checkout
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CheckoutRequest"
+      responses:
+        "201":
+          description: Checkout created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  payment:
+                    $ref: "#/components/schemas/Payment"
+                  checkoutUrl:
+                    type: string
+                    nullable: true
+                required: [payment]
+
+  /billing/payments/{id}:
+    get:
+      operationId: getPaymentInvoice
+      tags: [admin]
+      summary: Get invoice details for a payment
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Invoice detail
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  invoice:
+                    $ref: "#/components/schemas/InvoiceDetail"
+                required: [invoice]
+
+  /admin/payments:
+    get:
+      operationId: listAdminPayments
+      tags: [admin]
+      summary: List all payments (admin)
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [all, pending, paid, failed, refunded]
+      responses:
+        "200":
+          description: Payments and summary
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  payments:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Payment"
+                  summary:
+                    $ref: "#/components/schemas/AdminPaymentSummary"
+                required: [payments, summary]
+    post:
+      operationId: createAdminPayment
+      tags: [admin]
+      summary: Record a manual payment (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateAdminPaymentRequest"
+      responses:
+        "201":
+          description: Payment created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  payment:
+                    $ref: "#/components/schemas/Payment"
+                required: [payment]
+
+  /admin/payments/{id}:
+    patch:
+      operationId: updateAdminPayment
+      tags: [admin]
+      summary: Update payment status or reference (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateAdminPaymentRequest"
+      responses:
+        "200":
+          description: Updated payment
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  payment:
+                    $ref: "#/components/schemas/Payment"
+                required: [payment]
+
+  /teachers/me/payouts:
+    get:
+      operationId: getMyTeacherPayouts
+      tags: [teachers]
+      summary: Get teacher payout summary and history
+      responses:
+        "200":
+          description: Payout summary and history
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  summary:
+                    $ref: "#/components/schemas/TeacherPayoutsSummary"
+                  payouts:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/TeacherPayout"
+                required: [summary, payouts]
+
+  /admin/payouts:
+    get:
+      operationId: listAdminPayouts
+      tags: [admin]
+      summary: List teacher payouts and payroll summary (admin)
+      responses:
+        "200":
+          description: Payouts and teachers payroll
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  payouts:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/TeacherPayout"
+                  teachers:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/TeacherPayrollSummary"
+                required: [payouts, teachers]
+    post:
+      operationId: createAdminPayout
+      tags: [admin]
+      summary: Create a teacher payout statement (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreatePayoutRequest"
+      responses:
+        "201":
+          description: Payout created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  payout:
+                    $ref: "#/components/schemas/TeacherPayout"
+                required: [payout]
+
+  /admin/payouts/{id}:
+    patch:
+      operationId: updateAdminPayout
+      tags: [admin]
+      summary: Update payout status or reference (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdatePayoutRequest"
+      responses:
+        "200":
+          description: Updated payout
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  payout:
+                    $ref: "#/components/schemas/TeacherPayout"
+                required: [payout]
+
+  /admin/teachers/{id}/rate:
+    patch:
+      operationId: updateTeacherRate
+      tags: [admin]
+      summary: Update teacher session rate (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateTeacherRateRequest"
+      responses:
+        "200":
+          description: Updated rate
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
+                  sessionRate:
+                    type: number
+                required: [ok, sessionRate]
+
+  /public/certificates/{code}:
+    get:
+      operationId: verifyPublicCertificate
+      tags: [public]
+      summary: Verify a certificate by code (public, PII-free)
+      security: []
+      parameters:
+        - name: code
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Verified certificate
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  certificate:
+                    $ref: "#/components/schemas/PublicCertificate"
+                required: [certificate]
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /certificates:
+    get:
+      operationId: listCertificates
+      tags: [admin]
+      summary: List certificates scoped by role
+      responses:
+        "200":
+          description: Certificates list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  certificates:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Certificate"
+                required: [certificates]
+    post:
+      operationId: issueCertificate
+      tags: [admin]
+      summary: Issue an official certificate (admin or teacher)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/IssueCertificateRequest"
+      responses:
+        "201":
+          description: Certificate issued
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  certificate:
+                    $ref: "#/components/schemas/Certificate"
+                required: [certificate]
+
+  /certificates/{id}:
+    get:
+      operationId: getCertificate
+      tags: [admin]
+      summary: Get single certificate by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Certificate detail
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  certificate:
+                    $ref: "#/components/schemas/Certificate"
+                required: [certificate]
+    delete:
+      operationId: deleteCertificate
+      tags: [admin]
+      summary: Delete/revoke a certificate (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkResponse"
+
+  /admin/settings:
+    get:
+      operationId: getAdminSettings
+      tags: [admin]
+      summary: Get academy settings
+      responses:
+        "200":
+          description: Academy settings
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  settings:
+                    $ref: "#/components/schemas/AcademySettings"
+                required: [settings]
+    patch:
+      operationId: updateAdminSettings
+      tags: [admin]
+      summary: Update academy settings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateAcademySettingsRequest"
+      responses:
+        "200":
+          description: Updated academy settings
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  settings:
+                    $ref: "#/components/schemas/AcademySettings"
+                required: [settings]
+
+  /public/packages:
+    get:
+      operationId: getPublicPackages
+      tags: [public]
+      summary: List active packages for the public website
+      security: []
+      responses:
+        "200":
+          description: Active packages list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  packages:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Package"
+                required: [packages]
+
+  /public/teachers:
+    get:
+      operationId: getPublicTeachers
+      tags: [public]
+      summary: List active teachers without PII for the public website
+      security: []
+      responses:
+        "200":
+          description: Active public teachers list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  teachers:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/PublicTeacher"
+                required: [teachers]
+
+  /public/stats:
+    get:
+      operationId: getPublicStats
+      tags: [public]
+      summary: Public academy statistics and contact info
+      security: []
+      responses:
+        "200":
+          description: Public stats and academy info
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicStatsResponse"
+
+  /public/contact:
+    post:
+      operationId: submitContactInquiry
+      tags: [public]
+      summary: Submit a contact inquiry from the public website
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ContactInquiryRequest"
+      responses:
+        "201":
+          description: Inquiry submitted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  inquiry:
+                    $ref: "#/components/schemas/ContactInquiry"
+                required: [inquiry]
+        "400":
+          $ref: "#/components/responses/BadRequest"
+
+  /admin/inquiries:
+    get:
+      operationId: listAdminInquiries
+      tags: [admin]
+      summary: List contact inquiries (admin)
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [all, new, in_progress, resolved]
+      responses:
+        "200":
+          description: Contact inquiries list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  inquiries:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/ContactInquiry"
+                required: [inquiries]
+
+  /admin/inquiries/{id}:
+    patch:
+      operationId: updateAdminInquiry
+      tags: [admin]
+      summary: Update inquiry status or admin notes (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateInquiryRequest"
+      responses:
+        "200":
+          description: Updated inquiry
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  inquiry:
+                    $ref: "#/components/schemas/ContactInquiry"
+                required: [inquiry]
+        "404":
+          $ref: "#/components/responses/NotFound"
+    delete:
+      operationId: deleteAdminInquiry
+      tags: [admin]
+      summary: Delete contact inquiry (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkResponse"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: akfeen.sid
+
+  responses:
+    BadRequest:
+      description: Bad Request
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Unauthorized:
+      description: Unauthorized
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Forbidden:
+      description: Forbidden
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    NotFound:
+      description: Not Found
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Conflict:
+      description: Conflict
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required: [status]
+
+    OkResponse:
+      type: object
+      properties:
+        ok:
+          type: boolean
+      required: [ok]
+
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
+      required: [error]
+
+    AuthUser:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        email:
+          type: string
+        phone:
+          type: string
+          nullable: true
+        role:
+          type: string
+        isActive:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required: [id, name, email, role]
+
+    AuthResponse:
+      type: object
+      properties:
+        user:
+          $ref: "#/components/schemas/AuthUser"
+      required: [user]
+
+    RegisterRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+        phone:
+          type: string
+        password:
+          type: string
+          minLength: 8
+          maxLength: 72
+        role:
+          type: string
+          enum: [student, parent]
+          default: student
+        level:
+          type: string
+        packageId:
+          type: integer
+        teacherId:
+          type: integer
+        notes:
+          type: string
+      required: [name, email, password]
+
+    LoginRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+      required: [email, password]
+
+    ForgotPasswordRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+      required: [email]
+
+    ResetPasswordRequest:
+      type: object
+      properties:
+        token:
+          type: string
+        password:
+          type: string
+          minLength: 8
+          maxLength: 72
+      required: [token, password]
+
+    ChangePasswordRequest:
+      type: object
+      properties:
+        currentPassword:
+          type: string
+        newPassword:
+          type: string
+          minLength: 8
+          maxLength: 72
+      required: [currentPassword, newPassword]
+
+    UpdateMeRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        phone:
+          type: string
+        level:
+          type: string
+        specialization:
+          type: string
+        bio:
+          type: string
+
+    CreateAdminUserRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+        phone:
+          type: string
+        password:
+          type: string
+          minLength: 8
+          maxLength: 72
+        role:
+          type: string
+          enum: [admin, teacher, student, parent]
+        level:
+          type: string
+        teacherId:
+          type: integer
+        specialization:
+          type: string
+        bio:
+          type: string
+      required: [name, email, password, role]
+
+    UserSummary:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        email:
+          type: string
+        phone:
+          type: string
+          nullable: true
+        role:
+          type: string
+        isActive:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+      required: [id, name, email, role]
+
+    StudentSummary:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        email:
+          type: string
+        phone:
+          type: string
+          nullable: true
+        level:
+          type: string
+          nullable: true
+        currentJuz:
+          type: integer
+          nullable: true
+        currentSurah:
+          type: string
+          nullable: true
+        streak:
+          type: integer
+          nullable: true
+        isActive:
+          type: boolean
+          nullable: true
+        joinedDate:
+          type: string
+          format: date-time
+          nullable: true
+        totalSessions:
+          type: integer
+          nullable: true
+        teacherId:
+          type: integer
+          nullable: true
+        totalJuzMemorized:
+          type: integer
+          nullable: true
+        hifzPct:
+          type: string
+          nullable: true
+        tajweedScore:
+          type: integer
+          nullable: true
+        memorizationScore:
+          type: integer
+          nullable: true
+        attentionScore:
+          type: integer
+          nullable: true
+        attendanceRate:
+          type: integer
+          nullable: true
+        hwCompletion:
+          type: integer
+          nullable: true
+      required: [id, name, email]
+
+    StudentDetail:
+      allOf:
+        - $ref: "#/components/schemas/StudentSummary"
+        - type: object
+          properties:
+            bestStreak:
+              type: integer
+              nullable: true
+            notes:
+              type: string
+              nullable: true
+
+    StudentProfileUpdate:
+      type: object
+      properties:
+        level:
+          type: string
+        currentJuz:
+          type: integer
+          minimum: 1
+          maximum: 30
+        currentSurah:
+          type: string
+        notes:
+          type: string
+
+    TeacherSummary:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        email:
+          type: string
+        phone:
+          type: string
+          nullable: true
+        bio:
+          type: string
+          nullable: true
+        specialization:
+          type: string
+          nullable: true
+        rating:
+          type: integer
+          nullable: true
+        totalStudents:
+          type: integer
+          nullable: true
+        sessionCount:
+          type: integer
+          nullable: true
+        isActive:
+          type: boolean
+          nullable: true
+      required: [id, name, email]
+
+    TeacherDetail:
+      allOf:
+        - $ref: "#/components/schemas/TeacherSummary"
+
+    Session:
+      type: object
+      properties:
+        id:
+          type: integer
+        scheduledAt:
+          type: string
+          format: date-time
+        durationMinutes:
+          type: integer
+        surah:
+          type: string
+          nullable: true
+        status:
+          type: string
+        meetingRoom:
+          type: string
+          nullable: true
+        meetingUrl:
+          type: string
+          nullable: true
+        teacherNotes:
+          type: string
+          nullable: true
+        homeworkAssigned:
+          type: string
+          nullable: true
+        studentId:
+          type: integer
+          nullable: true
+        teacherId:
+          type: integer
+          nullable: true
+        studentName:
+          type: string
+          nullable: true
+        teacherName:
+          type: string
+          nullable: true
+      required: [id, scheduledAt, durationMinutes, status]
+
+    CreateSessionRequest:
+      type: object
+      properties:
+        studentId:
+          type: integer
+        teacherId:
+          type: integer
+        scheduledAt:
+          type: string
+          format: date-time
+        durationMinutes:
+          type: integer
+          minimum: 15
+          maximum: 120
+          default: 45
+        surah:
+          type: string
+        meetingUrl:
+          type: string
+      required: [studentId, scheduledAt]
+
+    UpdateSessionRequest:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [scheduled, live, completed, cancelled]
+        scheduledAt:
+          type: string
+          format: date-time
+        durationMinutes:
+          type: integer
+          minimum: 15
+          maximum: 120
+        teacherNotes:
+          type: string
+        homeworkAssigned:
+          type: string
+        surah:
+          type: string
+        meetingUrl:
+          type: string
+          nullable: true
+
+    Attendance:
+      type: object
+      properties:
+        id:
+          type: integer
+        sessionId:
+          type: integer
+        studentId:
+          type: integer
+        attended:
+          type: boolean
+        reasonAbsent:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required: [id, sessionId, studentId, attended]
+
+    RecordAttendanceRequest:
+      type: object
+      properties:
+        attended:
+          type: boolean
+        reasonAbsent:
+          type: string
+      required: [attended]
+
+    Homework:
+      type: object
+      properties:
+        id:
+          type: integer
+        sessionId:
+          type: integer
+          nullable: true
+        title:
+          type: string
+        surah:
+          type: string
+          nullable: true
+        instructions:
+          type: string
+          nullable: true
+        dueDate:
+          type: string
+          format: date-time
+          nullable: true
+        priority:
+          type: string
+        status:
+          type: string
+        audioRequired:
+          type: boolean
+          nullable: true
+        teacherFeedback:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        studentId:
+          type: integer
+          nullable: true
+        teacherId:
+          type: integer
+          nullable: true
+        teacherName:
+          type: string
+          nullable: true
+        studentName:
+          type: string
+          nullable: true
+      required: [id, title, priority, status, createdAt]
+
+    CreateHomeworkRequest:
+      type: object
+      properties:
+        studentId:
+          type: integer
+        sessionId:
+          type: integer
+        title:
+          type: string
+        surah:
+          type: string
+        instructions:
+          type: string
+        dueDate:
+          type: string
+          format: date-time
+        priority:
+          type: string
+          enum: ["عالية", "متوسطة", "منخفضة"]
+          default: متوسطة
+        audioRequired:
+          type: boolean
+          default: false
+      required: [studentId, title]
+
+    UpdateHomeworkRequest:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: ["معلق", "قيد التنفيذ", "مكتمل", "متأخر"]
+        teacherFeedback:
+          type: string
+
+    HomeworkSubmission:
+      type: object
+      properties:
+        id:
+          type: integer
+        homeworkId:
+          type: integer
+        studentId:
+          type: integer
+        notes:
+          type: string
+          nullable: true
+        audioUrl:
+          type: string
+          nullable: true
+        submittedAt:
+          type: string
+          format: date-time
+      required: [id, homeworkId, studentId, submittedAt]
+
+    SubmitHomeworkRequest:
+      type: object
+      properties:
+        notes:
+          type: string
+        audioUrl:
+          type: string
+
+    Evaluation:
+      type: object
+      properties:
+        id:
+          type: integer
+        tajweedScore:
+          type: integer
+        memorizationScore:
+          type: integer
+        attentionScore:
+          type: integer
+        strengths:
+          type: string
+          nullable: true
+        improvements:
+          type: string
+          nullable: true
+        recommendations:
+          type: string
+          nullable: true
+        homeworkAssigned:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        sessionId:
+          type: integer
+          nullable: true
+        teacherName:
+          type: string
+          nullable: true
+      required: [id, tajweedScore, memorizationScore, attentionScore, createdAt]
+
+    CreateEvaluationRequest:
+      type: object
+      properties:
+        sessionId:
+          type: integer
+        studentId:
+          type: integer
+        tajweedScore:
+          type: integer
+          minimum: 0
+          maximum: 100
+        memorizationScore:
+          type: integer
+          minimum: 0
+          maximum: 100
+        attentionScore:
+          type: integer
+          minimum: 0
+          maximum: 100
+        strengths:
+          type: string
+        improvements:
+          type: string
+        recommendations:
+          type: string
+        homeworkAssigned:
+          type: string
+      required: [studentId, tajweedScore, memorizationScore, attentionScore]
+
+    MemorizationProgress:
+      type: object
+      properties:
+        id:
+          type: integer
+        studentId:
+          type: integer
+        totalJuzMemorized:
+          type: integer
+        totalJuzReviewing:
+          type: integer
+        hifzPct:
+          type: string
+        currentJuz:
+          type: integer
+          nullable: true
+        currentSurah:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+          nullable: true
+        updatedAt:
+          type: string
+          format: date-time
+          nullable: true
+      required: [studentId, totalJuzMemorized, totalJuzReviewing, hifzPct]
+
+    MemorizationProgressUpdate:
+      type: object
+      properties:
+        studentId:
+          type: integer
+        currentJuz:
+          type: integer
+          minimum: 1
+          maximum: 30
+        currentSurah:
+          type: string
+
+    JuzProgress:
+      type: object
+      properties:
+        id:
+          type: integer
+        studentId:
+          type: integer
+        juzNumber:
+          type: integer
+        status:
+          type: string
+          enum: [memorized, reviewing, in_progress, not_started]
+        pct:
+          type: string
+        memorizedAt:
+          type: string
+          format: date-time
+          nullable: true
+        updatedAt:
+          type: string
+          format: date-time
+          nullable: true
+      required: [studentId, juzNumber, status, pct]
+
+    JuzUpdateRequest:
+      type: object
+      properties:
+        juzNumber:
+          type: integer
+          minimum: 1
+          maximum: 30
+        status:
+          type: string
+          enum: [memorized, reviewing, in_progress, not_started]
+        pct:
+          type: number
+          minimum: 0
+          maximum: 100
+          default: 0
+        studentId:
+          type: integer
+      required: [juzNumber, status]
+
+    Notification:
+      type: object
+      properties:
+        id:
+          type: integer
+        userId:
+          type: integer
+        type:
+          type: string
+        title:
+          type: string
+        body:
+          type: string
+        read:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        relatedId:
+          type: integer
+          nullable: true
+      required: [id, userId, type, title, body, read, createdAt]
+
+    CreateNotificationRequest:
+      type: object
+      properties:
+        userId:
+          type: integer
+        type:
+          type: string
+        title:
+          type: string
+        body:
+          type: string
+        relatedId:
+          type: integer
+      required: [userId, title, body]
+
+    Message:
+      type: object
+      properties:
+        id:
+          type: integer
+        body:
+          type: string
+        read:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        fromUserId:
+          type: integer
+        toUserId:
+          type: integer
+        fromName:
+          type: string
+          nullable: true
+        toName:
+          type: string
+          nullable: true
+      required: [id, body, read, createdAt, fromUserId, toUserId]
+
+    SendMessageRequest:
+      type: object
+      properties:
+        toUserId:
+          type: integer
+        body:
+          type: string
+      required: [toUserId, body]
+
+    AdminStats:
+      type: object
+      properties:
+        totalStudents:
+          type: integer
+        totalTeachers:
+          type: integer
+        totalSessions:
+          type: integer
+        completedSessions:
+          type: integer
+        activeSubscriptions:
+          type: integer
+      required: [totalStudents, totalTeachers, totalSessions, completedSessions, activeSubscriptions]
+
+    Package:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        description:
+          type: string
+          nullable: true
+        sessionsPerWeek:
+          type: integer
+        sessionDurationMinutes:
+          type: integer
+        priceMonthly:
+          type: string
+        isActive:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required: [id, name, sessionsPerWeek, sessionDurationMinutes, priceMonthly]
+
+    CreatePackageRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        sessionsPerWeek:
+          type: integer
+          minimum: 1
+          default: 3
+        sessionDurationMinutes:
+          type: integer
+          minimum: 15
+          maximum: 180
+          default: 45
+        priceMonthly:
+          type: number
+          minimum: 0
+          default: 0
+      required: [name]
+
+    UpdatePackageRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        sessionsPerWeek:
+          type: integer
+          minimum: 1
+        sessionDurationMinutes:
+          type: integer
+          minimum: 15
+          maximum: 180
+        priceMonthly:
+          type: number
+          minimum: 0
+        isActive:
+          type: boolean
+
+    ParentLink:
+      type: object
+      properties:
+        id:
+          type: integer
+        studentId:
+          type: integer
+        parentId:
+          type: integer
+        studentName:
+          type: string
+        parentName:
+          type: string
+      required: [id, studentId, parentId, studentName, parentName]
+
+    BroadcastNotificationRequest:
+      type: object
+      properties:
+        targetRole:
+          type: string
+          enum: [all, student, teacher, parent]
+        type:
+          type: string
+        title:
+          type: string
+        body:
+          type: string
+        channels:
+          type: array
+          items:
+            type: string
+            enum: [in_app, email, whatsapp]
+      required: [targetRole, title, body]
+
+    AcademySettings:
+      type: object
+      properties:
+        id:
+          type: integer
+        academyName:
+          type: string
+        academyEmail:
+          type: string
+        academyPhone:
+          type: string
+        academyDescription:
+          type: string
+        defaultSessionDuration:
+          type: integer
+        maxStudentsPerTeacher:
+          type: integer
+        allowTrialBooking:
+          type: boolean
+        notifyEmail:
+          type: boolean
+        notifySessionReminder:
+          type: boolean
+        notifyHomework:
+          type: boolean
+        notifyEvaluation:
+          type: boolean
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - academyName
+        - academyEmail
+        - academyPhone
+        - academyDescription
+        - defaultSessionDuration
+        - maxStudentsPerTeacher
+        - allowTrialBooking
+        - notifyEmail
+        - notifySessionReminder
+        - notifyHomework
+        - notifyEvaluation
+
+    UpdateAcademySettingsRequest:
+      type: object
+      properties:
+        academyName:
+          type: string
+        academyEmail:
+          type: string
+          format: email
+        academyPhone:
+          type: string
+        academyDescription:
+          type: string
+        defaultSessionDuration:
+          type: integer
+          minimum: 15
+          maximum: 180
+        maxStudentsPerTeacher:
+          type: integer
+          minimum: 1
+          maximum: 500
+        allowTrialBooking:
+          type: boolean
+        notifyEmail:
+          type: boolean
+        notifySessionReminder:
+          type: boolean
+        notifyHomework:
+          type: boolean
+        notifyEvaluation:
+          type: boolean
+
+    MessageContact:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        role:
+          type: string
+      required: [id, name, role]
+
+    PublicTeacher:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        bio:
+          type: string
+          nullable: true
+        specialization:
+          type: string
+          nullable: true
+        rating:
+          type: integer
+        totalStudents:
+          type: integer
+      required: [id, name, rating, totalStudents]
+
+    PublicStats:
+      type: object
+      properties:
+        totalStudents:
+          type: integer
+        totalTeachers:
+          type: integer
+        completedSessions:
+          type: integer
+        activePackages:
+          type: integer
+        averageRating:
+          type: number
+      required:
+        - totalStudents
+        - totalTeachers
+        - completedSessions
+        - activePackages
+        - averageRating
+
+    PublicAcademyInfo:
+      type: object
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+        phone:
+          type: string
+        description:
+          type: string
+        allowTrialBooking:
+          type: boolean
+      required: [name, email, phone, description, allowTrialBooking]
+
+    PublicStatsResponse:
+      type: object
+      properties:
+        stats:
+          $ref: "#/components/schemas/PublicStats"
+        academy:
+          $ref: "#/components/schemas/PublicAcademyInfo"
+      required: [stats, academy]
+
+    ContactInquiryRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+        phone:
+          type: string
+        subject:
+          type: string
+          enum: [enrollment, programs, packages, teacher, technical, other]
+        message:
+          type: string
+      required: [name, email, subject, message]
+
+    ContactInquiry:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        email:
+          type: string
+        phone:
+          type: string
+          nullable: true
+        subject:
+          type: string
+        message:
+          type: string
+        status:
+          type: string
+          enum: [new, in_progress, resolved]
+        adminNotes:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required: [id, name, email, subject, message, status, createdAt, updatedAt]
+
+    UpdateInquiryRequest:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [new, in_progress, resolved]
+        adminNotes:
+          type: string
+          nullable: true
+
+    SessionRoom:
+      type: object
+      properties:
+        sessionId:
+          type: integer
+        meetingRoom:
+          type: string
+        meetingUrl:
+          type: string
+        customMeetingUrl:
+          type: string
+          nullable: true
+        provider:
+          type: string
+          enum: [webrtc, jitsi, external]
+        jitsiDomain:
+          type: string
+        wsPath:
+          type: string
+        iceServers:
+          type: array
+          items:
+            type: object
+            properties:
+              urls:
+                oneOf:
+                  - type: string
+                  - type: array
+                    items:
+                      type: string
+              username:
+                type: string
+              credential:
+                type: string
+            required: [urls]
+        displayName:
+          type: string
+        role:
+          type: string
+        status:
+          type: string
+        surah:
+          type: string
+          nullable: true
+        scheduledAt:
+          type: string
+          format: date-time
+        durationMinutes:
+          type: integer
+        studentId:
+          type: integer
+        studentName:
+          type: string
+          nullable: true
+        teacherId:
+          type: integer
+        teacherName:
+          type: string
+          nullable: true
+        teacherNotes:
+          type: string
+          nullable: true
+        homeworkAssigned:
+          type: string
+          nullable: true
+      required:
+        - sessionId
+        - meetingRoom
+        - meetingUrl
+        - provider
+        - jitsiDomain
+        - displayName
+        - role
+        - status
+        - scheduledAt
+        - durationMinutes
+        - studentId
+        - teacherId
+
+    SurahProgress:
+      type: object
+      properties:
+        id:
+          type: integer
+        studentId:
+          type: integer
+        surahNumber:
+          type: integer
+        surahName:
+          type: string
+        status:
+          type: string
+          enum: [memorized, reviewing, in_progress, not_started]
+        pct:
+          type: string
+        memorizedAt:
+          type: string
+          format: date-time
+          nullable: true
+        updatedAt:
+          type: string
+          format: date-time
+          nullable: true
+      required: [studentId, surahNumber, surahName, status, pct]
+
+    SurahUpdateRequest:
+      type: object
+      properties:
+        studentId:
+          type: integer
+        surahNumber:
+          type: integer
+          minimum: 1
+          maximum: 114
+        status:
+          type: string
+          enum: [memorized, reviewing, in_progress, not_started]
+        pct:
+          type: number
+          minimum: 0
+          maximum: 100
+        setCurrent:
+          type: boolean
+      required: [surahNumber, status]
+
+    AvailabilitySlot:
+      type: object
+      properties:
+        id:
+          type: integer
+        teacherId:
+          type: integer
+        dayOfWeek:
+          type: integer
+          minimum: 0
+          maximum: 6
+        startTime:
+          type: string
+        endTime:
+          type: string
+        isActive:
+          type: boolean
+      required: [id, teacherId, dayOfWeek, startTime, endTime, isActive]
+
+    AvailabilitySlotInput:
+      type: object
+      properties:
+        dayOfWeek:
+          type: integer
+          minimum: 0
+          maximum: 6
+        startTime:
+          type: string
+        endTime:
+          type: string
+        isActive:
+          type: boolean
+      required: [dayOfWeek, startTime, endTime]
+
+    UpdateAvailabilityRequest:
+      type: object
+      properties:
+        slots:
+          type: array
+          items:
+            $ref: "#/components/schemas/AvailabilitySlotInput"
+      required: [slots]
+
+    BookedSlot:
+      type: object
+      properties:
+        scheduledAt:
+          type: string
+          format: date-time
+        durationMinutes:
+          type: integer
+      required: [scheduledAt, durationMinutes]
+
+    Payment:
+      type: object
+      properties:
+        id:
+          type: integer
+        invoiceNumber:
+          type: string
+        studentId:
+          type: integer
+        studentName:
+          type: string
+          nullable: true
+        payerId:
+          type: integer
+        subscriptionId:
+          type: integer
+          nullable: true
+        packageId:
+          type: integer
+          nullable: true
+        packageName:
+          type: string
+          nullable: true
+        amount:
+          type: string
+        currency:
+          type: string
+        provider:
+          type: string
+        providerRef:
+          type: string
+          nullable: true
+        status:
+          type: string
+        notes:
+          type: string
+          nullable: true
+        paidAt:
+          type: string
+          format: date-time
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+      required: [id, invoiceNumber, studentId, payerId, amount, currency, provider, status, createdAt]
+
+    PaymentGatewayConfig:
+      type: object
+      properties:
+        stripeEnabled:
+          type: boolean
+        moyasarEnabled:
+          type: boolean
+        bankTransferEnabled:
+          type: boolean
+        currency:
+          type: string
+      required: [stripeEnabled, moyasarEnabled, bankTransferEnabled, currency]
+
+    SubscriptionDetail:
+      type: object
+      properties:
+        id:
+          type: integer
+        studentId:
+          type: integer
+        studentName:
+          type: string
+        packageId:
+          type: integer
+        packageName:
+          type: string
+        priceMonthly:
+          type: string
+        sessionsPerWeek:
+          type: integer
+        sessionDurationMinutes:
+          type: integer
+        startDate:
+          type: string
+          format: date-time
+        endDate:
+          type: string
+          format: date-time
+          nullable: true
+        status:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+      required: [id, studentId, studentName, packageId, packageName, priceMonthly, sessionsPerWeek, sessionDurationMinutes, startDate, status]
+
+    CheckoutRequest:
+      type: object
+      properties:
+        packageId:
+          type: integer
+        studentId:
+          type: integer
+        provider:
+          type: string
+          enum: [stripe, moyasar, bank_transfer]
+        reference:
+          type: string
+        notes:
+          type: string
+      required: [packageId, provider]
+
+    InvoiceDetail:
+      type: object
+      properties:
+        id:
+          type: integer
+        invoiceNumber:
+          type: string
+        studentId:
+          type: integer
+        studentName:
+          type: string
+        studentEmail:
+          type: string
+        payerId:
+          type: integer
+        payerName:
+          type: string
+        packageId:
+          type: integer
+          nullable: true
+        packageName:
+          type: string
+          nullable: true
+        amount:
+          type: string
+        currency:
+          type: string
+        provider:
+          type: string
+        providerRef:
+          type: string
+          nullable: true
+        status:
+          type: string
+        notes:
+          type: string
+          nullable: true
+        paidAt:
+          type: string
+          format: date-time
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        academyName:
+          type: string
+        academyEmail:
+          type: string
+        academyPhone:
+          type: string
+      required: [id, invoiceNumber, studentName, studentEmail, payerName, amount, currency, provider, status, createdAt, academyName, academyEmail, academyPhone]
+
+    AdminPaymentSummary:
+      type: object
+      properties:
+        totalRevenue:
+          type: number
+        paidCount:
+          type: integer
+        pendingCount:
+          type: integer
+        pendingAmount:
+          type: number
+      required: [totalRevenue, paidCount, pendingCount, pendingAmount]
+
+    CreateAdminPaymentRequest:
+      type: object
+      properties:
+        studentId:
+          type: integer
+        packageId:
+          type: integer
+        amount:
+          type: number
+        provider:
+          type: string
+          enum: [manual, bank_transfer, stripe, moyasar]
+        status:
+          type: string
+          enum: [paid, pending]
+        providerRef:
+          type: string
+        notes:
+          type: string
+      required: [studentId, packageId]
+
+    UpdateAdminPaymentRequest:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [pending, paid, failed, refunded]
+        providerRef:
+          type: string
+          nullable: true
+        notes:
+          type: string
+          nullable: true
+
+    TeacherPayout:
+      type: object
+      properties:
+        id:
+          type: integer
+        teacherId:
+          type: integer
+        teacherName:
+          type: string
+          nullable: true
+        periodStart:
+          type: string
+          format: date-time
+        periodEnd:
+          type: string
+          format: date-time
+        sessionsCount:
+          type: integer
+        ratePerSession:
+          type: string
+        bonusAmount:
+          type: string
+        totalAmount:
+          type: string
+        currency:
+          type: string
+        status:
+          type: string
+        reference:
+          type: string
+          nullable: true
+        notes:
+          type: string
+          nullable: true
+        paidAt:
+          type: string
+          format: date-time
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+      required: [id, teacherId, periodStart, periodEnd, sessionsCount, ratePerSession, bonusAmount, totalAmount, currency, status, createdAt]
+
+    TeacherPayrollSummary:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        email:
+          type: string
+        sessionRate:
+          type: number
+        completedSessions:
+          type: integer
+        totalPaid:
+          type: number
+      required: [id, name, email, sessionRate, completedSessions, totalPaid]
+
+    TeacherPayoutsSummary:
+      type: object
+      properties:
+        sessionRate:
+          type: number
+        completedSessions:
+          type: integer
+        paidSessions:
+          type: integer
+        unpaidSessions:
+          type: integer
+        totalEarnedPaid:
+          type: number
+        pendingPayoutsAmount:
+          type: number
+        estimatedUnpaidAmount:
+          type: number
+      required: [sessionRate, completedSessions, paidSessions, unpaidSessions, totalEarnedPaid, pendingPayoutsAmount, estimatedUnpaidAmount]
+
+    CreatePayoutRequest:
+      type: object
+      properties:
+        teacherId:
+          type: integer
+        periodStart:
+          type: string
+          format: date-time
+        periodEnd:
+          type: string
+          format: date-time
+        bonusAmount:
+          type: number
+        reference:
+          type: string
+        notes:
+          type: string
+        markPaid:
+          type: boolean
+      required: [teacherId, periodStart, periodEnd]
+
+    UpdatePayoutRequest:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [pending, paid, cancelled]
+        reference:
+          type: string
+          nullable: true
+        notes:
+          type: string
+          nullable: true
+
+    UpdateTeacherRateRequest:
+      type: object
+      properties:
+        sessionRate:
+          type: number
+          minimum: 0
+          maximum: 5000
+      required: [sessionRate]
+
+    Certificate:
+      type: object
+      properties:
+        id:
+          type: integer
+        verificationCode:
+          type: string
+        studentId:
+          type: integer
+        studentName:
+          type: string
+        teacherId:
+          type: integer
+          nullable: true
+        teacherName:
+          type: string
+          nullable: true
+        issuedById:
+          type: integer
+        issuerName:
+          type: string
+          nullable: true
+        category:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+          nullable: true
+        grade:
+          type: string
+        issuedAt:
+          type: string
+          format: date-time
+      required: [id, verificationCode, studentId, studentName, issuedById, category, title, grade, issuedAt]
+
+    PublicCertificate:
+      type: object
+      properties:
+        verificationCode:
+          type: string
+        category:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+          nullable: true
+        grade:
+          type: string
+        issuedAt:
+          type: string
+          format: date-time
+        studentName:
+          type: string
+        teacherName:
+          type: string
+          nullable: true
+        academyName:
+          type: string
+      required: [verificationCode, category, title, grade, issuedAt, studentName, academyName]
+
+    IssueCertificateRequest:
+      type: object
+      properties:
+        studentId:
+          type: integer
+        category:
+          type: string
+          enum: [hifz, tajweed, khatmah, juz, reading, islamic]
+        title:
+          type: string
+        description:
+          type: string
+        grade:
+          type: string
+      required: [studentId, title]
+
+    DeliveryLog:
+      type: object
+      properties:
+        id:
+          type: integer
+        channel:
+          type: string
+        recipient:
+          type: string
+        userId:
+          type: integer
+          nullable: true
+        template:
+          type: string
+        subject:
+          type: string
+          nullable: true
+        body:
+          type: string
+        provider:
+          type: string
+        status:
+          type: string
+        providerMessageId:
+          type: string
+          nullable: true
+        errorMessage:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+      required: [id, channel, recipient, template, body, provider, status, createdAt]
+
+    DeliveryProviderStatus:
+      type: object
+      properties:
+        emailConfigured:
+          type: boolean
+        emailProvider:
+          type: string
+        whatsappConfigured:
+          type: boolean
+        whatsappProvider:
+          type: string
+      required: [emailConfigured, emailProvider, whatsappConfigured, whatsappProvider]
+
+    SendTestDeliveryRequest:
+      type: object
+      properties:
+        channel:
+          type: string
+          enum: [email, whatsapp]
+        recipient:
+          type: string
+        message:
+          type: string
+      required: [channel, recipient]

@@ -1,0 +1,220 @@
+Build the complete Student Dashboard experience.
+
+IMPORTANT:
+
+This is the primary user of the platform.
+
+Focus heavily on UX, engagement, motivation, Quran learning journey, and premium educational experience.
+
+Use realistic Quran academy data.
+
+Do not create placeholder-only pages.
+
+Create a production-quality dashboard experience.
+
+====================================================
+STUDENT DASHBOARD GOALS
+====================================================
+
+The student should immediately understand:
+
+- Upcoming classes
+- Memorization progress
+- Homework status
+- Teacher feedback
+- Attendance
+- Learning achievements
+
+The dashboard should motivate students to continue learning.
+
+====================================================
+DASHBOARD HOME
+====================================================
+
+Create a premium student home page.
+
+Include:
+
+1. Welcome section
+
+Display:
+- Student name
+- Current package
+- Teacher name
+
+2. Today's Session Card
+
+Show:
+- Session time
+- Teacher
+- Join button
+- Session status
+
+3. Hifz Streak Counter
+
+Examples:
+
+- 7 Day Streak
+- 15 Day Streak
+- 30 Day Streak
+
+Visual gamification encouraged.
+
+4. Progress Overview
+
+Display:
+
+- Quran completion %
+- Current Juz
+- Current Surah
+- Revision progress
+
+5. Homework Summary
+
+Display:
+
+- Pending homework
+- Completed homework
+- Due soon
+
+6. Recent Teacher Feedback
+
+Display latest notes and recommendations.
+
+7. Upcoming Sessions
+
+Display next scheduled classes.
+
+====================================================
+MY SESSIONS MODULE
+====================================================
+
+Create a complete sessions experience.
+
+Tabs:
+
+- Upcoming Sessions
+- Past Sessions
+
+Each session card should show:
+
+- Teacher
+- Date
+- Time
+- Duration
+- Status
+
+Past sessions should include:
+
+- Teacher notes
+- Evaluation summary
+- Homework assigned
+
+====================================================
+HIFZ TRACKER MODULE
+====================================================
+
+This should become one of the strongest parts of the platform.
+
+Create a visual Quran memorization tracker.
+
+Show:
+
+- Entire Quran progress
+- Juz progress
+- Surah progress
+- Memorized sections
+- Sections under review
+- Remaining sections
+
+Include visual indicators.
+
+Add:
+
+- Progress charts
+- Completion percentages
+- Learning milestones
+
+The experience should feel motivating and rewarding.
+
+====================================================
+HOMEWORK MODULE
+====================================================
+
+Create a homework management page.
+
+Show:
+
+- Active assignments
+- Due dates
+- Priority indicators
+- Completed assignments
+
+Each homework should include:
+
+- Description
+- Assigned date
+- Due date
+- Teacher instructions
+
+Prepare the UI for future audio submissions.
+
+====================================================
+REPORTS MODULE
+====================================================
+
+Create a personal performance area.
+
+Display:
+
+- Attendance rate
+- Memorization score
+- Tajweed score
+- Homework completion rate
+- Teacher evaluations
+
+Add visual charts and summaries.
+
+====================================================
+ACHIEVEMENTS & MOTIVATION
+====================================================
+
+Add a lightweight achievement system.
+
+Examples:
+
+- First Session Completed
+- 7 Day Streak
+- First Juz Completed
+- Perfect Attendance
+
+Use premium badges and progress visuals.
+
+====================================================
+DESIGN REQUIREMENTS
+====================================================
+
+Must match the existing premium Quran academy design system.
+
+Requirements:
+
+- Arabic-first RTL
+- Fully responsive
+- Mobile friendly
+- Premium Islamic aesthetic
+- Elegant spacing
+- Consistent cards
+- Motivating experience
+- Child-friendly but professional
+
+====================================================
+IMPORTANT
+====================================================
+
+Do not implement backend integration yet.
+
+Use structured mock data.
+
+Build reusable components because these modules will later connect to real APIs.
+
+Focus on creating the best student experience in the platform.

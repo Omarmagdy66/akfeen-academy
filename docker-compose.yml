@@ -1,0 +1,53 @@
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: akfeen
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}
+    volumes:
+      - akfeen_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d akfeen"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: production
+      PORT: "5000"
+      SERVE_STATIC: "true"
+      DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}@db:5432/akfeen
+      UPLOADS_DIR: /app/uploads
+    ports:
+      - "127.0.0.1:${PORT:-5000}:5000"
+    volumes:
+      - akfeen_uploads:/app/uploads
+
+  ai-reciter:
+    profiles: ["ai"]
+    build:
+      context: ./ai-service
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      ASR_MODEL_ID: ${ASR_MODEL_ID:-tarteel-ai/whisper-base-ar-quran}
+      ENABLE_MUAALEM: ${ENABLE_MUAALEM:-false}
+      MUAALEM_MODEL_ID: ${MUAALEM_MODEL_ID:-obadx/muaalem-model-v3_2}
+    ports:
+      - "127.0.0.1:8001:8001"
+
+volumes:
+  akfeen_pgdata:
+  akfeen_uploads:
