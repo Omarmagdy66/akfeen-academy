@@ -10,11 +10,11 @@ class AppConfig {
   static const String _envApiBaseUrl = String.fromEnvironment('API_BASE_URL');
   static const String _envWebBaseUrl = String.fromEnvironment('WEB_BASE_URL');
 
-  /// Production Render.com backend URL used by release APKs unless overridden.
+  /// Production backend URL used by release APKs unless overridden.
   static const String productionApiBaseUrl =
-      'https://akfeen-academy.onrender.com/api';
+      'https://akfeen-academy.runasp.net/api';
   static const String productionWebBaseUrl =
-      'https://akfeen-academy.onrender.com';
+      'https://akfeen-academy.runasp.net';
 
   /// Default assumes `adb reverse tcp:5000 tcp:5000` in debug mode.
   static const String defaultApiBaseUrl = _envApiBaseUrl != ''
