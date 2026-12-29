@@ -1,19 +1,9 @@
 {
-  "name": "workspace",
-  "version": "0.0.0",
-  "license": "MIT",
-  "scripts": {
-    "preinstall": "node -e \"const fs=require('fs');['package-lock.json','yarn.lock'].forEach(function(f){fs.rmSync(f,{force:true})});if(!String(process.env.npm_config_user_agent).startsWith('pnpm/')){console.error('Use pnpm instead');process.exit(1)}\"",
-    "build": "pnpm run typecheck && pnpm -r --if-present run build",
-    "typecheck:libs": "tsc --build",
-    "typecheck": "pnpm run typecheck:libs && pnpm -r --filter \"./artifacts/**\" --filter \"./scripts\" --if-present run typecheck",
-    "test": "node --test tests/unit.test.mjs",
-    "test:integration": "node --test tests/api.integration.test.mjs",
-    "check": "pnpm run typecheck && pnpm run test"
-  },
+  "name": "akfeen-academy-runtime",
+  "version": "1.0.0",
   "private": true,
-  "devDependencies": {
-    "prettier": "^3.8.3",
-    "typescript": "~5.9.3"
+  "type": "module",
+  "scripts": {
+    "start": "node ./dist/index.mjs"
   }
 }

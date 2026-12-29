@@ -1,1 +1,0 @@
-- [Full-stack dashboard integration](dashboard-integration.md) — all 10 dashboard pages wired to real API hooks; session status is English in DB, mapped to Arabic in UI.
